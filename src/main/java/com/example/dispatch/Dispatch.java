@@ -23,6 +23,12 @@ public class Dispatch {
     @Enumerated(EnumType.STRING)
     private Shift shift;
 
+    // ↓ 追加:お客さん(届け先)
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    // 運送会社(トラックを出す会社)
     @ManyToOne
     @JoinColumn(name = "company_id")
     private Company company;
@@ -48,6 +54,9 @@ public class Dispatch {
 
     public Shift getShift() { return shift; }
     public void setShift(Shift shift) { this.shift = shift; }
+
+    public Customer getCustomer() { return customer; }
+    public void setCustomer(Customer customer) { this.customer = customer; }
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }

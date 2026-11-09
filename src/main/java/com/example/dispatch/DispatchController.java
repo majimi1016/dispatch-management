@@ -21,7 +21,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,13 +32,16 @@ public class DispatchController {
 
     private final DispatchRepository repository;
     private final CompanyRepository companyRepository;
+    private final CustomerRepository customerRepository;
     private final ItemRepository itemRepository;
 
     public DispatchController(DispatchRepository repository,
                               CompanyRepository companyRepository,
+                              CustomerRepository customerRepository,
                               ItemRepository itemRepository) {
         this.repository = repository;
         this.companyRepository = companyRepository;
+        this.customerRepository = customerRepository;
         this.itemRepository = itemRepository;
     }
 
@@ -47,6 +49,11 @@ public class DispatchController {
     @ModelAttribute("companies")
     public List<Company> companies() {
         return companyRepository.findAllByOrderByNameAsc();
+    }
+
+    @ModelAttribute("customers")
+    public List<Customer> customers() {
+        return customerRepository.findAllByOrderByNameAsc();
     }
 
     @ModelAttribute("items")
@@ -74,7 +81,7 @@ public class DispatchController {
         }
 
         List<Dispatch> dispatches =
-                repository.findByDispatchDateOrderByShiftAscCompanyNameAscIdAsc(date);
+                repository.findByDispatchDateOrderByShiftAscCustomerNameAscCompanyNameAscIdAsc(date);
 
         Map<VehicleSize, Integer> sizeTotals = new EnumMap<>(VehicleSize.class);
         int grandTotal = 0;
@@ -92,7 +99,7 @@ public class DispatchController {
         return "dispatches/list";
     }
 
-    // 配達の月別まとめ
+    // 配車表(月別)
     @GetMapping("/monthly")
     public String monthly(@RequestParam(name = "ym", required = false) String ym,
                           @RequestParam(name = "shift", required = false) Shift shift,
@@ -130,10 +137,12 @@ public class DispatchController {
 
         List<SummaryColumn> columns = new ArrayList<>();
         if ("size".equals(view)) {
+            // 車格別
             for (VehicleSize s : VehicleSize.values()) {
                 columns.add(new SummaryColumn(s.name(), s.getLabel(), null));
             }
         } else if ("item".equals(view)) {
+            // 品目別
             Set<Long> itemIds = new HashSet<>();
             boolean hasNoItem = false;
             for (DispatchRepository.MonthlyCount r : rows) {
@@ -151,7 +160,27 @@ public class DispatchController {
             if (hasNoItem) {
                 columns.add(new SummaryColumn("i-", "(品目なし)", null));
             }
+        } else if ("customer".equals(view)) {
+            // お客さん別
+            Set<Long> customerIds = new HashSet<>();
+            boolean hasNoCustomer = false;
+            for (DispatchRepository.MonthlyCount r : rows) {
+                if (r.getCustomerId() == null) {
+                    hasNoCustomer = true;
+                } else {
+                    customerIds.add(r.getCustomerId());
+                }
+            }
+            List<Customer> customers = new ArrayList<>(customerRepository.findAllById(customerIds));
+            customers.sort(Comparator.comparing(Customer::getName));
+            for (Customer c : customers) {
+                columns.add(new SummaryColumn("u" + c.getId(), c.getName(), null));
+            }
+            if (hasNoCustomer) {
+                columns.add(new SummaryColumn("u-", "(お客さんなし)", null));
+            }
         } else {
+            // 運送会社別(最初に開いたときはこれ)
             view = "company";
             Set<Long> companyIds = new HashSet<>();
             for (DispatchRepository.MonthlyCount r : rows) {
@@ -202,16 +231,20 @@ public class DispatchController {
                          BindingResult result,
                          RedirectAttributes redirectAttributes) {
 
-        Set<VehicleSize> seen = EnumSet.noneOf(VehicleSize.class);
+        // 同じ「運送会社+車格」の行が2つあったらエラー
+        Set<String> seen = new HashSet<>();
         List<DispatchLine> lines = dispatchForm.getLines();
         for (int i = 0; i < lines.size(); i++) {
             DispatchLine line = lines.get(i);
-            if (line == null || line.getVehicleSize() == null) {
+            if (line == null || line.getCompany() == null || line.getVehicleSize() == null) {
                 continue;
             }
-            if (!seen.add(line.getVehicleSize())) {
+            String key = line.getCompany().getId() + "|" + line.getVehicleSize();
+            if (!seen.add(key)) {
                 result.rejectValue("lines[" + i + "].vehicleSize", "duplicate",
-                        "「" + line.getVehicleSize().getLabel() + "」が2行あります。1行にまとめてください");
+                        "「" + line.getCompany().getName() + "」の「"
+                                + line.getVehicleSize().getLabel()
+                                + "」が2行あります。1行にまとめてください");
             }
         }
 
@@ -219,15 +252,17 @@ public class DispatchController {
             return "dispatches/form";
         }
 
+        // 1行ごとに配達を1件ずつ保存する
         List<Dispatch> dispatches = new ArrayList<>();
         for (DispatchLine line : lines) {
             Dispatch d = new Dispatch();
             d.setDispatchDate(dispatchForm.getDispatchDate());
             d.setShift(dispatchForm.getShift());
-            d.setCompany(dispatchForm.getCompany());
+            d.setCustomer(dispatchForm.getCustomer());
             d.setItem(dispatchForm.getItem());
             d.setDestination(dispatchForm.getDestination());
             d.setRemarks(dispatchForm.getRemarks());
+            d.setCompany(line.getCompany());
             d.setVehicleSize(line.getVehicleSize());
             d.setQuantity(line.getQuantity());
             dispatches.add(d);
@@ -240,7 +275,7 @@ public class DispatchController {
         return "redirect:/dispatches";
     }
 
-    // ↓ 追加:編集画面
+    // 編集画面
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable("id") Long id, Model model) {
         Dispatch dispatch = findDispatch(id);
@@ -249,7 +284,7 @@ public class DispatchController {
         return "dispatches/edit";
     }
 
-    // ↓ 追加:更新処理
+    // 更新処理
     @PostMapping("/{id}/edit")
     public String update(@PathVariable("id") Long id,
                          @Valid @ModelAttribute DispatchEditForm dispatchEditForm,
@@ -271,7 +306,7 @@ public class DispatchController {
         return "redirect:/dispatches";
     }
 
-    // ↓ 追加:削除処理
+    // 削除処理
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable("id") Long id,
                          RedirectAttributes redirectAttributes) {
@@ -285,7 +320,7 @@ public class DispatchController {
         return "redirect:/dispatches";
     }
 
-    // ↓ 追加:IDで配達を探す(見つからなければ404のエラー画面)
+    // IDで配達を探す(見つからなければ404のエラー画面)
     private Dispatch findDispatch(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

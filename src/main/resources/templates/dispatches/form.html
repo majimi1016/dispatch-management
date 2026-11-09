@@ -5,6 +5,7 @@
     <title>配達入力</title>
     <style>
         .error { color: red; }
+        form > div { margin: 6px 0; }
         #lines td { padding: 4px 8px; vertical-align: top; }
     </style>
 </head>
@@ -32,13 +33,13 @@
     </div>
 
     <div>
-        <label>会社</label>
-        <select th:field="*{company}">
+        <label>お客さん</label>
+        <select th:field="*{customer}">
             <option value="">選んでください</option>
-            <option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option>
+            <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name}"></option>
         </select>
-        <a th:href="@{/companies}">会社がない場合はこちらから登録</a>
-        <span class="error" th:if="${#fields.hasErrors('company')}" th:errors="*{company}"></span>
+        <a th:href="@{/customers}">お客さんがいない場合はこちらから登録</a>
+        <span class="error" th:if="${#fields.hasErrors('customer')}" th:errors="*{customer}"></span>
     </div>
 
     <div>
@@ -57,11 +58,12 @@
         <span class="error" th:if="${#fields.hasErrors('destination')}" th:errors="*{destination}"></span>
     </div>
 
-    <!-- 車格と台数(何行でも) -->
-    <h3>車格と台数</h3>
+    <!-- 運送会社・車格・台数(何行でも) -->
+    <h3>運送会社・車格・台数</h3>
     <table id="lines">
         <thead>
         <tr>
+            <th>運送会社</th>
             <th>車格</th>
             <th>台数</th>
             <th></th>
@@ -69,6 +71,16 @@
         </thead>
         <tbody>
         <tr class="line-row" th:each="line, stat : *{lines}">
+            <td>
+                <select th:field="*{lines[__${stat.index}__].company}">
+                    <option value="">選んでください</option>
+                    <option th:each="c : ${companies}" th:value="${c.id}"
+                            th:text="|${c.name}(${c.type.label})|"></option>
+                </select>
+                <div class="error"
+                     th:if="${#fields.hasErrors('lines[__${stat.index}__].company')}"
+                     th:errors="*{lines[__${stat.index}__].company}"></div>
+            </td>
             <td>
                 <select th:field="*{lines[__${stat.index}__].vehicleSize}">
                     <option value="">選んでください</option>
@@ -91,7 +103,8 @@
         </tr>
         </tbody>
     </table>
-    <button type="button" onclick="addLine()">+ 車格を追加</button>
+    <button type="button" onclick="addLine()">+ 行を追加</button>
+    <a th:href="@{/companies}">運送会社がない場合はこちらから登録</a>
     <div class="error" th:if="${#fields.hasErrors('lines')}" th:errors="*{lines}"></div>
 
     <div style="margin-top:12px">
@@ -105,7 +118,6 @@
 <a th:href="@{/dispatches}">一覧に戻る</a>
 
 <script>
-    // 行の番号(lines[0], lines[1]...)を、上から順に振り直す
     function renumber() {
         const rows = document.querySelectorAll('#lines tbody .line-row');
         rows.forEach((row, i) => {
@@ -116,7 +128,6 @@
         });
     }
 
-    // 「+ 車格を追加」:1行目をコピーして、中身を空にして下に足す
     function addLine() {
         const tbody = document.querySelector('#lines tbody');
         const first = tbody.querySelector('.line-row');
@@ -128,7 +139,6 @@
         renumber();
     }
 
-    // 「削除」:その行を消す(最後の1行は、消さずに中身を空にする)
     function removeLine(button) {
         const tbody = document.querySelector('#lines tbody');
         const row = button.closest('.line-row');

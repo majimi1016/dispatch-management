@@ -32,12 +32,12 @@
     </div>
 
     <div>
-        <label>会社</label>
-        <select th:field="*{company}">
+        <label>お客さん</label>
+        <select th:field="*{customer}">
             <option value="">選んでください</option>
-            <option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option>
+            <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name}"></option>
         </select>
-        <span class="error" th:if="${#fields.hasErrors('company')}" th:errors="*{company}"></span>
+        <span class="error" th:if="${#fields.hasErrors('customer')}" th:errors="*{customer}"></span>
     </div>
 
     <div>
@@ -53,6 +53,16 @@
         <label>配送先</label>
         <input type="text" th:field="*{destination}">
         <span class="error" th:if="${#fields.hasErrors('destination')}" th:errors="*{destination}"></span>
+    </div>
+
+    <div>
+        <label>運送会社</label>
+        <select th:field="*{company}">
+            <option value="">選んでください</option>
+            <option th:each="c : ${companies}" th:value="${c.id}"
+                    th:text="|${c.name}(${c.type.label})|"></option>
+        </select>
+        <span class="error" th:if="${#fields.hasErrors('company')}" th:errors="*{company}"></span>
     </div>
 
     <div>

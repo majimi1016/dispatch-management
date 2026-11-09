@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>配達の月別まとめ</title>
+    <title>配車表(月別)</title>
     <style>
         .nav-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
         .shift-tabs a {
@@ -30,9 +30,9 @@
 
 <nav th:replace="~{fragments/menu :: menu}"></nav>
 
-<h1>配達の月別まとめ</h1>
+<h1>配車表(月別)</h1>
+<p>運送会社ごと・車格ごとの、毎日の台数です。</p>
 
-<!-- 月の切り替え -->
 <div class="nav-row">
     <a th:href="@{/dispatches/monthly(ym=${ym.minusMonths(1)}, shift=${shift})}">◀ 前の月</a>
     <form th:action="@{/dispatches/monthly}" method="get">
@@ -44,7 +44,6 @@
     <a th:href="@{/dispatches/monthly(shift=${shift})}">今月</a>
 </div>
 
-<!-- 昼/夜の切り替え -->
 <div class="nav-row shift-tabs">
     <a th:href="@{/dispatches/monthly(ym=${ym})}"
        th:classappend="${shift == null} ? 'active'">昼夜合計</a>

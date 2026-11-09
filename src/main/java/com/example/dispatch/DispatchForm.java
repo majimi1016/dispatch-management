@@ -19,8 +19,9 @@ public class DispatchForm {
     @NotNull(message = "昼か夜かを選んでください")
     private Shift shift;
 
-    @NotNull(message = "会社を選んでください")
-    private Company company;
+    // ↓ 変更:会社 → お客さん
+    @NotNull(message = "お客さんを選んでください")
+    private Customer customer;
 
     @NotNull(message = "品目を選んでください")
     private Item item;
@@ -28,9 +29,9 @@ public class DispatchForm {
     @NotBlank(message = "配送先を入力してください")
     private String destination;
 
-    // 車格と台数の行(何行でも)
+    // 運送会社・車格・台数の行(何行でも)
     @Valid
-    @NotEmpty(message = "車格と台数を1行以上入力してください")
+    @NotEmpty(message = "運送会社・車格・台数を1行以上入力してください")
     private List<DispatchLine> lines = new ArrayList<>();
 
     private String remarks;
@@ -41,8 +42,8 @@ public class DispatchForm {
     public Shift getShift() { return shift; }
     public void setShift(Shift shift) { this.shift = shift; }
 
-    public Company getCompany() { return company; }
-    public void setCompany(Company company) { this.company = company; }
+    public Customer getCustomer() { return customer; }
+    public void setCustomer(Customer customer) { this.customer = customer; }
 
     public Item getItem() { return item; }
     public void setItem(Item item) { this.item = item; }

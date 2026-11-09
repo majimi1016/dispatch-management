@@ -20,7 +20,6 @@
 
 <p th:if="${message}" th:text="${message}" style="color:green"></p>
 
-<!-- 日付の切り替え -->
 <form th:action="@{/dispatches}" method="get" class="date-nav">
     <a th:href="@{/dispatches(date=${date.minusDays(1)})}">◀ 前の日</a>
     <input type="date" name="date" th:value="${date}">
@@ -31,7 +30,6 @@
 
 <a th:href="@{/dispatches/new}">新しく入力する</a>
 
-<!-- その日の合計 -->
 <div class="totals">
     <strong>
         <span th:text="${@dateDisplay.longDate(date)}" th:class="${@dateDisplay.dayClass(date)}"></span>
@@ -46,9 +44,10 @@
     <tr>
         <th>配車日</th>
         <th>昼/夜</th>
-        <th>会社</th>
+        <th>お客さん</th>
         <th>品目</th>
         <th>配送先</th>
+        <th>運送会社</th>
         <th>車格</th>
         <th>台数</th>
         <th>備考</th>
@@ -60,9 +59,10 @@
         <td th:text="${@dateDisplay.shortDate(d.dispatchDate)}"
             th:class="${@dateDisplay.dayClass(d.dispatchDate)}"></td>
         <td th:text="${d.shift?.label}"></td>
-        <td th:text="${d.company?.name}"></td>
+        <td th:text="${d.customer?.name}"></td>
         <td th:text="${d.item?.name}"></td>
         <td th:text="${d.destination}"></td>
+        <td th:text="${d.company?.name}"></td>
         <td th:text="${d.vehicleSize?.label}"></td>
         <td th:text="${d.quantity}"></td>
         <td th:text="${d.remarks}"></td>
@@ -75,7 +75,7 @@
         </td>
     </tr>
     <tr th:if="${#lists.isEmpty(dispatches)}">
-        <td colspan="9">この日の配達はありません</td>
+        <td colspan="10">この日の配達はありません</td>
     </tr>
     </tbody>
 </table>

@@ -16,7 +16,10 @@ public class DispatchEditForm {
     @NotNull(message = "昼か夜かを選んでください")
     private Shift shift;
 
-    @NotNull(message = "会社を選んでください")
+    @NotNull(message = "お客さんを選んでください")
+    private Customer customer;
+
+    @NotNull(message = "運送会社を選んでください")
     private Company company;
 
     @NotNull(message = "品目を選んでください")
@@ -39,6 +42,7 @@ public class DispatchEditForm {
         DispatchEditForm form = new DispatchEditForm();
         form.setDispatchDate(d.getDispatchDate());
         form.setShift(d.getShift());
+        form.setCustomer(d.getCustomer());
         form.setCompany(d.getCompany());
         form.setItem(d.getItem());
         form.setDestination(d.getDestination());
@@ -52,6 +56,7 @@ public class DispatchEditForm {
     public void applyTo(Dispatch d) {
         d.setDispatchDate(dispatchDate);
         d.setShift(shift);
+        d.setCustomer(customer);
         d.setCompany(company);
         d.setItem(item);
         d.setDestination(destination);
@@ -65,6 +70,9 @@ public class DispatchEditForm {
 
     public Shift getShift() { return shift; }
     public void setShift(Shift shift) { this.shift = shift; }
+
+    public Customer getCustomer() { return customer; }
+    public void setCustomer(Customer customer) { this.customer = customer; }
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }

@@ -2,23 +2,21 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>会社の登録</title>
+    <title>運送会社の登録</title>
 </head>
 <body>
 
-<nav>
-    <a th:href="@{/dispatches}">配車一覧</a> |
-    <a th:href="@{/companies}">会社の登録</a>
-</nav>
+<nav th:replace="~{fragments/menu :: menu}"></nav>
 
-<h1>会社の登録</h1>
+<h1>運送会社の登録</h1>
+<p>配達でトラックを出してもらう、契約している運送会社を登録します。</p>
 
 <p th:if="${message}" th:text="${message}" style="color:green"></p>
 
 <form th:action="@{/companies}" th:object="${company}" method="post">
     <div>
-        <label>会社名</label>
-        <input type="text" th:field="*{name}" placeholder="例:A運送">
+        <label>運送会社の名前</label>
+        <input type="text" th:field="*{name}" placeholder="例:X運輸">
         <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" style="color:red"></span>
     </div>
     <div>
@@ -32,11 +30,11 @@
     <button type="submit">登録</button>
 </form>
 
-<h2>登録済みの会社</h2>
+<h2>登録済みの運送会社</h2>
 <table border="1">
     <thead>
     <tr>
-        <th>会社名</th>
+        <th>運送会社の名前</th>
         <th>区分</th>
     </tr>
     </thead>

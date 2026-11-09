@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>お客さんの登録</title>
+</head>
+<body>
+
+<nav th:replace="~{fragments/menu :: menu}"></nav>
+
+<h1>お客さんの登録</h1>
+
+<p th:if="${message}" th:text="${message}" style="color:green"></p>
+
+<form th:action="@{/customers}" th:object="${customer}" method="post">
+    <div>
+        <label>お客さんの名前</label>
+        <input type="text" th:field="*{name}" placeholder="例:A建設">
+        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" style="color:red"></span>
+    </div>
+    <button type="submit">登録</button>
+</form>
+
+<h2>登録済みのお客さん</h2>
+<table border="1">
+    <thead>
+    <tr>
+        <th>お客さんの名前</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="c : ${customers}">
+        <td th:text="${c.name}"></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(customers)}">
+        <td>まだ登録されていません</td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

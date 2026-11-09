@@ -32,7 +32,6 @@
 
 <h1>配達の年別まとめ</h1>
 
-<!-- 年の切り替え -->
 <div class="nav-row">
     <a th:href="@{/dispatches/yearly(year=${year - 1}, view=${view})}">◀ 前の年</a>
     <strong th:text="|${year}年|"></strong>
@@ -40,10 +39,11 @@
     <a th:href="@{/dispatches/yearly(view=${view})}">今年</a>
 </div>
 
-<!-- 会社別・車格別・品目別の切り替え -->
 <div class="nav-row tabs">
     <a th:href="@{/dispatches/yearly(year=${year}, view='company')}"
-       th:classappend="${view == 'company'} ? 'active'">会社別</a>
+       th:classappend="${view == 'company'} ? 'active'">運送会社別</a>
+    <a th:href="@{/dispatches/yearly(year=${year}, view='customer')}"
+       th:classappend="${view == 'customer'} ? 'active'">お客さん別</a>
     <a th:href="@{/dispatches/yearly(year=${year}, view='size')}"
        th:classappend="${view == 'size'} ? 'active'">車格別</a>
     <a th:href="@{/dispatches/yearly(year=${year}, view='item')}"
@@ -67,7 +67,6 @@
 
     <tbody>
     <tr th:each="m : ${summary.months}">
-        <!-- 月の名前を押すと、その月の月別まとめへ -->
         <td class="month">
             <a th:href="@{/dispatches/monthly(ym=${year + '-' + #numbers.formatInteger(m, 2)})}"
                th:text="|${m}月|"></a>
