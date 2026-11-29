@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>保証台数の登録</title>
+    <style>
+        .nav-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+        table.summary { border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+        table.summary th, table.summary td {
+            border: 1px solid #ccc;
+            padding: 4px 8px;
+            white-space: nowrap;
+        }
+        table.summary th { background: #f3f4f6; text-align: center; }
+        table.summary input[type="number"] { width: 64px; text-align: right; }
+        .error { color: red; font-size: 12px; display: block; }
+        .info { color: #1d4ed8; }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/menu :: menu}"></nav>
+
+<h1>保証台数の登録</h1>
+<p>運送会社ごとに、その月の保証日数と、車格ごとの1日の保証台数を入れます。保証がない会社は空欄のままにしてください。</p>
+
+<div class="nav-row">
+    <a th:href="@{/guarantees(ym=${ym.minusMonths(1)})}">◀ 前の月</a>
+    <form th:action="@{/guarantees}" method="get">
+        <input type="month" name="ym" th:value="${ym}">
+        <button type="submit">表示</button>
+    </form>
+    <a th:href="@{/guarantees(ym=${ym.plusMonths(1)})}">次の月 ▶</a>
+    <a th:href="@{/guarantees}">今月</a>
+</div>
+
+<h2 th:text="|${ym.year}年${ym.monthValue}月|"></h2>
+
+<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<p th:if="${infoMessage}" th:text="${infoMessage}" class="info"></p>
+
+<p th:if="${#lists.isEmpty(guaranteeForm.rows)}">
+    まだ運送会社が登録されていません。
+    <a th:href="@{/companies}">運送会社の登録</a>から先に登録してください。
+</p>
+
+<div th:unless="${#lists.isEmpty(guaranteeForm.rows)}">
+    <p>
+        <a th:href="@{/guarantees(ym=${ym}, copy=true)}">先月の内容をコピー</a>
+    </p>
+
+    <form th:action="@{/guarantees}" th:object="${guaranteeForm}" method="post">
+        <input type="hidden" th:field="*{targetMonth}">
+
+        <table class="summary">
+            <thead>
+            <tr>
+                <th>運送会社</th>
+                <th>保証日数</th>
+                <th>大型(10t)</th>
+                <th>中型(8t)</th>
+                <th>小型(4t)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row, i : *{rows}">
+                <td>
+                    <input type="hidden" th:field="*{rows[__${i.index}__].companyId}">
+                    <input type="hidden" th:field="*{rows[__${i.index}__].companyName}">
+                    <input type="hidden" th:field="*{rows[__${i.index}__].companyTypeLabel}">
+                    <span th:text="|${row.companyName}(${row.companyTypeLabel})|"></span>
+                </td>
+                <td>
+                    <input type="number" min="0" max="31" th:field="*{rows[__${i.index}__].guaranteedDays}"> 日
+                    <span class="error" th:if="${#fields.hasErrors('rows[__${i.index}__].guaranteedDays')}"
+                          th:errors="*{rows[__${i.index}__].guaranteedDays}"></span>
+                </td>
+                <td>
+                    <input type="number" min="0" th:field="*{rows[__${i.index}__].tenTon}"> 台
+                    <span class="error" th:if="${#fields.hasErrors('rows[__${i.index}__].tenTon')}"
+                          th:errors="*{rows[__${i.index}__].tenTon}"></span>
+                </td>
+                <td>
+                    <input type="number" min="0" th:field="*{rows[__${i.index}__].eightTon}"> 台
+                    <span class="error" th:if="${#fields.hasErrors('rows[__${i.index}__].eightTon')}"
+                          th:errors="*{rows[__${i.index}__].eightTon}"></span>
+                </td>
+                <td>
+                    <input type="number" min="0" th:field="*{rows[__${i.index}__].fourTon}"> 台
+                    <span class="error" th:if="${#fields.hasErrors('rows[__${i.index}__].fourTon')}"
+                          th:errors="*{rows[__${i.index}__].fourTon}"></span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <p><button type="submit">保存</button></p>
+    </form>
+</div>
+
+</body>
+</html>

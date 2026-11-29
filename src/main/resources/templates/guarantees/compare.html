@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>保証との比較</title>
+    <style>
+        .nav-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+        .days-box { border: 1px solid #ddd; padding: 8px 12px; margin: 8px 0; display: inline-block; }
+        .days-box input[type="number"] { width: 72px; text-align: right; }
+        table.summary { border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+        table.summary th, table.summary td {
+            border: 1px solid #ccc;
+            padding: 4px 10px;
+            text-align: right;
+            white-space: nowrap;
+        }
+        table.summary th { background: #f3f4f6; text-align: center; }
+        table.summary td.name { text-align: left; }
+        .minus { color: #dc2626; font-weight: bold; }
+        .plus { color: #15803d; }
+        .late { color: #dc2626; }
+        .ok { color: #15803d; }
+        .note { color: #6b7280; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<nav th:replace="~{fragments/menu :: menu}"></nav>
+
+<h1>保証との比較</h1>
+<p>保証台数と配達の実績(昼夜合算)を比べて、目標のペースを出します。</p>
+
+<div class="nav-row">
+    <a th:href="@{/guarantees/compare(ym=${ym.minusMonths(1)})}">◀ 前の月</a>
+    <form th:action="@{/guarantees/compare}" method="get">
+        <input type="month" name="ym" th:value="${ym}">
+        <button type="submit">表示</button>
+    </form>
+    <a th:href="@{/guarantees/compare(ym=${ym.plusMonths(1)})}">次の月 ▶</a>
+    <a th:href="@{/guarantees/compare}">今月</a>
+</div>
+
+<h2 th:text="|${ym.year}年${ym.monthValue}月|"></h2>
+
+<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<p th:if="${errorMessage}" th:text="${errorMessage}" style="color:red"></p>
+
+<!-- 営業日数 -->
+<div class="days-box">
+    <div>
+        営業日数:<strong th:text="|${comparison.totalDays}日|"></strong>
+        <span th:if="${manualDays == null}" class="note">(自動計算)</span>
+        <span th:unless="${manualDays == null}" class="note" th:text="|(手で直した日数。自動計算だと ${autoTotal}日)|"></span>
+    </div>
+    <div>
+        今日までの営業日数:<span th:text="|${comparison.elapsedDays}日|"></span>
+        / 残り:<span th:text="|${comparison.remainingDays}日|"></span>
+    </div>
+    <form th:action="@{/guarantees/compare/business-days}" method="post" style="margin-top:6px">
+        <input type="hidden" name="ym" th:value="${ym}">
+        営業日数を直す:
+        <input type="number" name="businessDays" step="0.5" min="0" max="31"
+               th:value="${manualDays}" placeholder="例:22"> 日
+        <button type="submit">保存</button>
+        <span class="note">空にして保存すると自動計算に戻ります(平日1日・土曜0.5日・日曜0日)</span>
+    </form>
+</div>
+
+<!-- 保証がある行 -->
+<h3>保証との比較</h3>
+
+<p th:if="${#lists.isEmpty(comparison.rows)}">
+    この月の保証台数が登録されていません。
+    <a th:href="@{/guarantees(ym=${ym})}">保証台数の登録</a>から登録してください。
+</p>
+
+<table class="summary" th:unless="${#lists.isEmpty(comparison.rows)}">
+    <thead>
+    <tr>
+        <th>運送会社</th>
+        <th>車格</th>
+        <th>補償台数</th>
+        <th>実績</th>
+        <th>過不足</th>
+        <th>1日の目標</th>
+        <th>ここまでの目標</th>
+        <th>ペース</th>
+        <th>残り1日あたり</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="r : ${comparison.rows}">
+        <td class="name" th:text="|${r.company.name}(${r.company.type.label})|"></td>
+        <td class="name" th:text="${r.size.label}"></td>
+        <td th:text="${r.guaranteed}"></td>
+        <td th:text="${r.actual}"></td>
+        <td th:text="${r.diff > 0 ? '+' + r.diff : r.diff}"
+            th:classappend="${r.diff < 0} ? 'minus' : 'plus'"></td>
+        <td th:text="${r.dailyTarget == null ? '-' : r.dailyTarget}"></td>
+        <td th:text="${r.targetSoFar == null ? '-' : r.targetSoFar}"></td>
+        <td>
+            <span th:if="${r.onPace}" class="ok">順調</span>
+            <span th:unless="${r.onPace}" class="late">遅れ</span>
+        </td>
+        <td th:text="${r.remainingPerDay == null ? '-' : (r.remainingPerDay.signum() == 0 ? '達成' : r.remainingPerDay)}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<p class="note">
+    補償台数 = 保証日数 × 1日の保証台数 / 過不足 = 実績 − 補償台数 /
+    ここまでの目標 = 補償台数 × 今日までの営業日数 ÷ 営業日数 /
+    残り1日あたり = 足りない台数 ÷ 残りの営業日数
+</p>
+
+<!-- 保証のない実績 -->
+<div th:unless="${#lists.isEmpty(comparison.extraRows)}">
+    <h3>保証のない運送会社の実績</h3>
+    <table class="summary">
+        <thead>
+        <tr>
+            <th>運送会社</th>
+            <th>車格</th>
+            <th>実績</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${comparison.extraRows}">
+            <td class="name" th:text="|${r.company.name}(${r.company.type.label})|"></td>
+            <td class="name" th:text="${r.size.label}"></td>
+            <td th:text="${r.actual}"></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>
