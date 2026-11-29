@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>予約一覧</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
     <style>
         table { border-collapse: collapse; margin-top: 8px; }
         th, td { border: 1px solid #ccc; padding: 6px 10px; }
@@ -20,8 +21,8 @@
 
 <h1>合材予約一覧</h1>
 
-<p th:if="${message}" th:text="${message}" style="color:green"></p>
-<p th:if="${errorMessage}" th:text="${errorMessage}" style="color:red"></p>
+<p th:if="${message}" th:text="${message}" class="msg msg-success"></p>
+<p th:if="${errorMessage}" th:text="${errorMessage}" class="msg msg-error"></p>
 
 <!-- 日付の切り替え -->
 <form th:action="@{/reservations}" method="get" class="date-nav">
@@ -32,7 +33,7 @@
     <a th:href="@{/reservations}">今日</a>
 </form>
 
-<a th:href="@{/reservations/new}">新しく予約する</a>
+<a th:href="@{/reservations/new}" class="btn">+ 新しく予約する</a>
 
 <!-- 品目ごとの合計 -->
 <h2>
@@ -92,13 +93,13 @@
                 </form>
                 <form th:action="@{/reservations/{id}/cancel(id=${r.id})}" method="post"
                       onsubmit="return confirm('この予約をキャンセルしますか?')">
-                    <button type="submit">キャンセル</button>
+                    <button type="submit" class="btn-danger">キャンセル</button>
                 </form>
             </th:block>
             <!-- どの状態でも:削除 -->
             <form th:action="@{/reservations/{id}/delete(id=${r.id})}" method="post"
                   onsubmit="return confirm('この予約を削除しますか?(元に戻せません)')">
-                <button type="submit">削除</button>
+                <button type="submit" class="btn-danger">削除</button>
             </form>
         </td>
     </tr>

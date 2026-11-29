@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>品目の登録</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
@@ -10,19 +11,19 @@
 
 <h1>品目の登録</h1>
 
-<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<p th:if="${message}" th:text="${message}" class="msg msg-success"></p>
 
 <form th:action="@{/items}" th:object="${item}" method="post">
     <div>
         <label>品目名</label>
         <input type="text" th:field="*{name}" placeholder="例:密粒度アスコン13">
-        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" style="color:red"></span>
+        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="error"></span>
     </div>
     <button type="submit">登録</button>
 </form>
 
 <h2>登録済みの品目</h2>
-<table border="1">
+<table>
     <thead>
     <tr>
         <th>品目名</th>

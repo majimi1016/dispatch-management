@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>運送会社の登録</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
@@ -11,13 +12,13 @@
 <h1>運送会社の登録</h1>
 <p>配達でトラックを出してもらう、契約している運送会社を登録します。</p>
 
-<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<p th:if="${message}" th:text="${message}" class="msg msg-success"></p>
 
 <form th:action="@{/companies}" th:object="${company}" method="post">
     <div>
         <label>運送会社の名前</label>
         <input type="text" th:field="*{name}" placeholder="例:X運輸">
-        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" style="color:red"></span>
+        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="error"></span>
     </div>
     <div>
         <label>区分</label>
@@ -25,13 +26,13 @@
             <input type="radio" th:field="*{type}" th:value="${t}">
             <span th:text="${t.label}"></span>
         </label>
-        <span th:if="${#fields.hasErrors('type')}" th:errors="*{type}" style="color:red"></span>
+        <span th:if="${#fields.hasErrors('type')}" th:errors="*{type}" class="error"></span>
     </div>
     <button type="submit">登録</button>
 </form>
 
 <h2>登録済みの運送会社</h2>
-<table border="1">
+<table>
     <thead>
     <tr>
         <th>運送会社の名前</th>

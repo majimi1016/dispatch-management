@@ -1,0 +1,180 @@
+/* ===== 配車管理 共通デザイン ===== */
+:root {
+    --navy: #1e3a5f;
+    --navy-dark: #142a45;
+    --navy-light: #e8eef6;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --bg: #f5f7fa;
+    --white: #ffffff;
+    --green: #15803d;
+    --green-bg: #ecfdf3;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --blue-bg: #eff6ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 0 24px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+h1 {
+    font-size: 22px;
+    margin: 8px 0 12px;
+    padding-left: 10px;
+    border-left: 5px solid var(--navy);
+}
+h2 { font-size: 18px; margin: 20px 0 8px; }
+h3 { font-size: 16px; margin: 16px 0 8px; }
+
+a { color: var(--navy); }
+a:hover { color: var(--navy-dark); }
+
+/* ===== メニュー ===== */
+.menu {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin: 0 -24px 20px;
+    padding: 0 24px;
+    height: 52px;
+    background: var(--navy);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+.menu .brand {
+    color: var(--white);
+    font-weight: bold;
+    font-size: 18px;
+    text-decoration: none;
+    margin-right: 12px;
+    letter-spacing: 0.05em;
+}
+.menu .brand:hover { color: var(--white); }
+.dropdown { position: relative; }
+.dropdown summary {
+    cursor: pointer;
+    list-style: none;
+    color: var(--white);
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+.dropdown summary:hover,
+.dropdown[open] summary { background: var(--navy-dark); }
+.dropdown summary::-webkit-details-marker { display: none; }
+.dropdown-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 6px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    min-width: 180px;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+.dropdown-list a {
+    display: block;
+    padding: 9px 14px;
+    color: var(--text);
+    text-decoration: none;
+}
+.dropdown-list a:hover { background: var(--navy-light); }
+
+/* ===== メッセージ ===== */
+.msg {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 8px 0 12px;
+    max-width: 900px;
+}
+.msg-success { background: var(--green-bg); border: 1px solid #a7f3c0; color: var(--green); }
+.msg-error   { background: var(--red-bg);   border: 1px solid #fecaca; color: var(--red); }
+.msg-info    { background: var(--blue-bg);  border: 1px solid #bfdbfe; color: #1d4ed8; }
+.error { color: var(--red); font-size: 13px; margin-left: 6px; }
+
+/* ===== 入力欄 ===== */
+input[type="text"],
+input[type="date"],
+input[type="month"],
+input[type="number"],
+select {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 14px;
+    background: var(--white);
+    color: var(--text);
+}
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: 0 0 0 2px var(--navy-light);
+}
+form > div { margin: 8px 0; }
+form > div > label:first-child {
+    display: inline-block;
+    min-width: 6em;
+    font-weight: bold;
+}
+
+/* ===== ボタン ===== */
+button, .btn {
+    display: inline-block;
+    padding: 6px 16px;
+    border: 1px solid var(--navy);
+    border-radius: 4px;
+    background: var(--navy);
+    color: var(--white);
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+}
+button:hover, .btn:hover { background: var(--navy-dark); color: var(--white); }
+button[type="button"],
+.date-nav button,
+.nav-row button,
+.actions button {
+    background: var(--white);
+    color: var(--navy);
+}
+button[type="button"]:hover,
+.date-nav button:hover,
+.nav-row button:hover,
+.actions button:hover { background: var(--navy-light); color: var(--navy); }
+.actions button { padding: 3px 10px; font-size: 13px; }
+button.btn-danger { border-color: var(--red); color: var(--red); background: var(--white); }
+button.btn-danger:hover { background: var(--red-bg); color: var(--red); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn { margin: 4px 0 8px; }
+
+/* ===== 表 ===== */
+table {
+    border-collapse: collapse;
+    background: var(--white);
+    margin-top: 8px;
+}
+th, td {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+}
+th {
+    background: var(--navy-light);
+    color: var(--navy-dark);
+    font-weight: bold;
+}
+tbody tr:hover { background: #f9fafb; }
+
+/* ===== 曜日の色 ===== */
+.sat { color: #1d4ed8; }
+.sun { color: var(--red); }

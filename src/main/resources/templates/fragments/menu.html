@@ -3,37 +3,8 @@
 <body>
 
 <nav th:fragment="menu" class="menu">
-    <style>
-        .menu {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-            padding: 10px 16px;
-            background: #f3f4f6;
-            border-bottom: 1px solid #ddd;
-            margin-bottom: 16px;
-        }
-        .menu a { text-decoration: none; color: #1f2937; }
-        .menu a:hover { text-decoration: underline; }
-        .dropdown { position: relative; }
-        .dropdown summary { cursor: pointer; list-style: none; }
-        .dropdown summary::-webkit-details-marker { display: none; }
-        .dropdown-list {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            margin-top: 6px;
-            background: #fff;
-            border: 1px solid #ddd;
-            min-width: 160px;
-            z-index: 10;
-        }
-        .dropdown-list a { display: block; padding: 8px 12px; }
-        .dropdown-list a:hover { background: #f3f4f6; text-decoration: none; }
-        button:disabled { opacity: 0.6; cursor: not-allowed; }
-        .sat { color: #1d4ed8; }
-        .sun { color: #dc2626; }
-    </style>
+
+    <a class="brand" th:href="@{/dispatches}">配車管理</a>
 
     <details class="dropdown">
         <summary>配達 ▼</summary>
