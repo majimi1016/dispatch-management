@@ -17,29 +17,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
+// 画面とのやりとりだけを担当する(計算や保存は DispatchService に任せる)
 @Controller
 @RequestMapping("/dispatches")
 public class DispatchController {
 
-    private final DispatchRepository repository;
+    private final DispatchService dispatchService;
     private final CompanyRepository companyRepository;
     private final CustomerRepository customerRepository;
     private final ItemRepository itemRepository;
 
-    public DispatchController(DispatchRepository repository,
+    public DispatchController(DispatchService dispatchService,
                               CompanyRepository companyRepository,
                               CustomerRepository customerRepository,
                               ItemRepository itemRepository) {
-        this.repository = repository;
+        this.dispatchService = dispatchService;
         this.companyRepository = companyRepository;
         this.customerRepository = customerRepository;
         this.itemRepository = itemRepository;
@@ -76,26 +71,12 @@ public class DispatchController {
     public String list(@RequestParam(name = "date", required = false)
                        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        Model model) {
-        if (date == null) {
-            date = LocalDate.now();
-        }
+        DailyDispatches daily = dispatchService.findByDate(date == null ? LocalDate.now() : date);
 
-        List<Dispatch> dispatches =
-                repository.findByDispatchDateOrderByShiftAscCustomerNameAscCompanyNameAscIdAsc(date);
-
-        Map<VehicleSize, Integer> sizeTotals = new EnumMap<>(VehicleSize.class);
-        int grandTotal = 0;
-        for (Dispatch d : dispatches) {
-            if (d.getVehicleSize() != null && d.getQuantity() != null) {
-                sizeTotals.merge(d.getVehicleSize(), d.getQuantity(), Integer::sum);
-                grandTotal += d.getQuantity();
-            }
-        }
-
-        model.addAttribute("date", date);
-        model.addAttribute("dispatches", dispatches);
-        model.addAttribute("sizeTotals", sizeTotals);
-        model.addAttribute("grandTotal", grandTotal);
+        model.addAttribute("date", daily.getDate());
+        model.addAttribute("dispatches", daily.getDispatches());
+        model.addAttribute("sizeTotals", daily.getSizeTotals());
+        model.addAttribute("grandTotal", daily.getGrandTotal());
         return "dispatches/list";
     }
 
@@ -104,24 +85,11 @@ public class DispatchController {
     public String monthly(@RequestParam(name = "ym", required = false) String ym,
                           @RequestParam(name = "shift", required = false) Shift shift,
                           Model model) {
-        YearMonth target = parseYearMonth(ym);
-
-        List<DispatchRepository.DailyCount> rows =
-                repository.sumDaily(target.atDay(1), target.atEndOfMonth(), shift);
-
-        Set<Long> companyIds = new HashSet<>();
-        for (DispatchRepository.DailyCount r : rows) {
-            if (r.getCompanyId() != null) {
-                companyIds.add(r.getCompanyId());
-            }
-        }
-        List<Company> companies = new ArrayList<>(companyRepository.findAllById(companyIds));
-        companies.sort(Comparator.comparing(Company::getType)
-                .thenComparing(Company::getName));
+        YearMonth target = YearMonthParser.parseOrThisMonth(ym);
 
         model.addAttribute("ym", target);
         model.addAttribute("shift", shift);
-        model.addAttribute("summary", new MonthlySummary(target, companies, rows));
+        model.addAttribute("summary", dispatchService.monthlySummary(target, shift));
         return "dispatches/monthly";
     }
 
@@ -131,88 +99,12 @@ public class DispatchController {
                          @RequestParam(name = "view", required = false) String view,
                          Model model) {
         int targetYear = (year == null) ? LocalDate.now().getYear() : year;
-
-        List<DispatchRepository.MonthlyCount> rows = repository.sumMonthly(
-                LocalDate.of(targetYear, 1, 1), LocalDate.of(targetYear, 12, 31));
-
-        List<SummaryColumn> columns = new ArrayList<>();
-        if ("size".equals(view)) {
-            // 車格別
-            for (VehicleSize s : VehicleSize.values()) {
-                columns.add(new SummaryColumn(s.name(), s.getLabel(), null));
-            }
-        } else if ("item".equals(view)) {
-            // 品目別
-            Set<Long> itemIds = new HashSet<>();
-            boolean hasNoItem = false;
-            for (DispatchRepository.MonthlyCount r : rows) {
-                if (r.getItemId() == null) {
-                    hasNoItem = true;
-                } else {
-                    itemIds.add(r.getItemId());
-                }
-            }
-            List<Item> items = new ArrayList<>(itemRepository.findAllById(itemIds));
-            items.sort(Comparator.comparing(Item::getName));
-            for (Item i : items) {
-                columns.add(new SummaryColumn("i" + i.getId(), i.getName(), null));
-            }
-            if (hasNoItem) {
-                columns.add(new SummaryColumn("i-", "(品目なし)", null));
-            }
-        } else if ("customer".equals(view)) {
-            // お客さん別
-            Set<Long> customerIds = new HashSet<>();
-            boolean hasNoCustomer = false;
-            for (DispatchRepository.MonthlyCount r : rows) {
-                if (r.getCustomerId() == null) {
-                    hasNoCustomer = true;
-                } else {
-                    customerIds.add(r.getCustomerId());
-                }
-            }
-            List<Customer> customers = new ArrayList<>(customerRepository.findAllById(customerIds));
-            customers.sort(Comparator.comparing(Customer::getName));
-            for (Customer c : customers) {
-                columns.add(new SummaryColumn("u" + c.getId(), c.getName(), null));
-            }
-            if (hasNoCustomer) {
-                columns.add(new SummaryColumn("u-", "(お客さんなし)", null));
-            }
-        } else {
-            // 運送会社別(最初に開いたときはこれ)
-            view = "company";
-            Set<Long> companyIds = new HashSet<>();
-            for (DispatchRepository.MonthlyCount r : rows) {
-                if (r.getCompanyId() != null) {
-                    companyIds.add(r.getCompanyId());
-                }
-            }
-            List<Company> companies = new ArrayList<>(companyRepository.findAllById(companyIds));
-            companies.sort(Comparator.comparing(Company::getType)
-                    .thenComparing(Company::getName));
-            for (Company c : companies) {
-                columns.add(new SummaryColumn("c" + c.getId(),
-                        c.getName() + "(" + c.getType().getLabel() + ")", c.getType()));
-            }
-        }
+        YearlySummary summary = dispatchService.yearlySummary(targetYear, view);
 
         model.addAttribute("year", targetYear);
-        model.addAttribute("view", view);
-        model.addAttribute("summary", new YearlySummary(targetYear, view, columns, rows));
+        model.addAttribute("view", summary.getView());
+        model.addAttribute("summary", summary);
         return "dispatches/yearly";
-    }
-
-    // 「2026-11」の形の文字を年月にする(空や変な形なら今月)
-    private YearMonth parseYearMonth(String ym) {
-        if (ym == null || ym.isBlank()) {
-            return YearMonth.now();
-        }
-        try {
-            return YearMonth.parse(ym);
-        } catch (DateTimeParseException e) {
-            return YearMonth.now();
-        }
     }
 
     // 配達入力画面
@@ -231,46 +123,16 @@ public class DispatchController {
                          BindingResult result,
                          RedirectAttributes redirectAttributes) {
 
-        // 同じ「運送会社+車格」の行が2つあったらエラー
-        Set<String> seen = new HashSet<>();
-        List<DispatchLine> lines = dispatchForm.getLines();
-        for (int i = 0; i < lines.size(); i++) {
-            DispatchLine line = lines.get(i);
-            if (line == null || line.getCompany() == null || line.getVehicleSize() == null) {
-                continue;
-            }
-            String key = line.getCompany().getId() + "|" + line.getVehicleSize();
-            if (!seen.add(key)) {
-                result.rejectValue("lines[" + i + "].vehicleSize", "duplicate",
-                        "「" + line.getCompany().getName() + "」の「"
-                                + line.getVehicleSize().getLabel()
-                                + "」が2行あります。1行にまとめてください");
-            }
-        }
+        Map<Integer, String> duplicates = dispatchService.findDuplicateLines(dispatchForm.getLines());
+        duplicates.forEach((i, message) ->
+                result.rejectValue("lines[" + i + "].vehicleSize", "duplicate", message));
 
         if (result.hasErrors()) {
             return "dispatches/form";
         }
 
-        // 1行ごとに配達を1件ずつ保存する
-        List<Dispatch> dispatches = new ArrayList<>();
-        for (DispatchLine line : lines) {
-            Dispatch d = new Dispatch();
-            d.setDispatchDate(dispatchForm.getDispatchDate());
-            d.setShift(dispatchForm.getShift());
-            d.setCustomer(dispatchForm.getCustomer());
-            d.setItem(dispatchForm.getItem());
-            d.setDestination(dispatchForm.getDestination());
-            d.setRemarks(dispatchForm.getRemarks());
-            d.setCompany(line.getCompany());
-            d.setVehicleSize(line.getVehicleSize());
-            d.setQuantity(line.getQuantity());
-            dispatches.add(d);
-        }
-
-        repository.saveAll(dispatches);
-        redirectAttributes.addFlashAttribute("message",
-                dispatches.size() + "件の配達を登録しました");
+        int count = dispatchService.register(dispatchForm);
+        redirectAttributes.addFlashAttribute("message", count + "件の配達を登録しました");
         redirectAttributes.addAttribute("date", dispatchForm.getDispatchDate().toString());
         return "redirect:/dispatches";
     }
@@ -298,8 +160,7 @@ public class DispatchController {
             return "dispatches/edit";
         }
 
-        dispatchEditForm.applyTo(dispatch);
-        repository.save(dispatch);
+        dispatchService.update(dispatch, dispatchEditForm);
 
         redirectAttributes.addFlashAttribute("message", "配達を更新しました");
         redirectAttributes.addAttribute("date", dispatch.getDispatchDate().toString());
@@ -313,7 +174,7 @@ public class DispatchController {
         Dispatch dispatch = findDispatch(id);
         LocalDate date = dispatch.getDispatchDate();
 
-        repository.delete(dispatch);
+        dispatchService.delete(dispatch);
 
         redirectAttributes.addFlashAttribute("message", "配達を削除しました");
         redirectAttributes.addAttribute("date", date.toString());
@@ -322,7 +183,7 @@ public class DispatchController {
 
     // IDで配達を探す(見つからなければ404のエラー画面)
     private Dispatch findDispatch(Long id) {
-        return repository.findById(id)
+        return dispatchService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

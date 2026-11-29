@@ -8,7 +8,7 @@ import java.util.Map;
 public class YearlySummary {
 
     private final int year;
-    private final String view;                          // company / size / item
+    private final String view;                          // company / customer / size / item
     private final List<SummaryColumn> columns;          // 表に並べる列
     private final List<Integer> months = new ArrayList<>();   // 1〜12
     private final Map<String, Long> counts = new HashMap<>(); // 「月|列」→ 台数
@@ -38,6 +38,7 @@ public class YearlySummary {
         return switch (view) {
             case "size" -> (r.getVehicleSize() == null) ? null : r.getVehicleSize().name();
             case "item" -> (r.getItemId() == null) ? "i-" : "i" + r.getItemId();
+            case "customer" -> (r.getCustomerId() == null) ? "u-" : "u" + r.getCustomerId();
             default -> (r.getCompanyId() == null) ? null : "c" + r.getCompanyId();
         };
     }
